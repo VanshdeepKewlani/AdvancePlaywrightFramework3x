@@ -27,8 +27,8 @@ AdvancePlaywrightFramework3x
 │   ├── fixtures/    → test-base.ts: page-object and login-state fixtures; booker.fixture.ts: BookingApi and token
 │   ├── pages/       → BasePage + 7 TTACart page objects (login to checkout complete)
 │   ├── testdata/    → Test data files (logintestdata.json: the six TTACart users; booking.data.ts: random bookings)
-│   ├── tests/       → Test cases (*.spec.ts), e2e/ for full checkout journeys, apiTests/ for API specs
-│   └── utils/       → UtilElementLocator, logger, reporter, DataGenerator, visualSteps, ApiHelper, data readers
+│   ├── tests/       → Test cases (*.spec.ts), e2e/ for full checkout journeys, apiTests/ for API specs, tta-bank/ for the TTA Bank UI spec
+│   └── utils/       → UtilElementLocator, logger, reporter, DataGenerator, visualSteps, ApiHelper, data readers, selfHeal types
 ├── docs/
 ├── rules/
 ├── learnings/       → Notes on non-obvious problems and how they were solved
@@ -76,6 +76,18 @@ The e2e specs in [src/tests/e2e/](src/tests/e2e/) all run the same TTACart check
 | [e2e-checkout-with-visualStep.spec.ts](src/tests/e2e/e2e-checkout-with-visualStep.spec.ts) | One `visualStep` per page, login included |
 | [e2e-checkout_validFixture.spec.ts](src/tests/e2e/e2e-checkout_validFixture.spec.ts) | `validLogin` and `invalidLogin` state fixtures |
 | [e2e-checkout_validFixture_PonyTail_Review.spec.ts](src/tests/e2e/e2e-checkout_validFixture_PonyTail_Review.spec.ts) | The validFixture spec after a readability pass |
+
+The TTA Bank spec in [src/tests/tta-bank/](src/tests/tta-bank/) drives the bank dashboard directly with `getByTestId`, without page objects:
+
+| Spec | Shows |
+|---|---|
+| [fundsTransfer.spec.ts](src/tests/tta-bank/fundsTransfer.spec.ts) | Sign in, verify the seeded balance, send ₹5,000 to Meera Iyer with a Faker transfer note, then check the debit row |
+
+```bash
+npx playwright test src/tests/tta-bank        # needs the live TTA Bank app
+```
+
+The spec navigates to a fixed TTA Bank URL and expects the demo account's seeded ₹50,000 balance, so it needs network access and a clean demo state.
 
 The API specs in [src/tests/apiTests/01_restfulbooker_raw/](src/tests/apiTests/01_restfulbooker_raw/) call REST APIs directly, with no browser:
 
@@ -165,6 +177,7 @@ start tta-report/index.html       # Windows
 - The report refreshes itself every 5 seconds while tests are running.
 - **Flaky tab:** compares this run with the previous one (snapshots in `reports/runs/`), so it appears from the second run onwards.
 - **AI Verdict tab:** root-cause hints for failed tests, enabled when one of the AI API keys is set. The agent in [src/ai/agents/rcaAgent.ts](src/ai/agents/rcaAgent.ts) is currently heuristic; swap in a real LLM call when ready.
+- **Self-Heal tab:** one card per failed locator, listing the verified replacement candidates from `self-heal` attachments. Suggestions only; nothing is rewritten.
 
 ### Playwright HTML report
 
@@ -531,7 +544,7 @@ The step index is a per-test counter, which matches the reporter's numbering onl
 
 **Q&A: why use this?**
 - **Q: `requireEnv` or `envOr`?** A: `requireEnv` when the test means nothing without the value (an API key, a database host). `envOr` when there is a safe default, such as the TTACart demo login.
-- **Q: Where does each kind of test data come from?** A: `credentials` for the standard login (`.env` first, demo default second), `logintestdata.json` for the six TTACart users the fixtures use, and `DataGenerator` for Faker customers. `checkoutCustomerFromEnv()` takes `CHECKOUT_*` values from `.env` and fakes the rest.
+- **Q: Where does each kind of test data come from?** A: `credentials` for the standard login (`.env` first, demo default second), `logintestdata.json` for the six TTACart users the fixtures use, and `DataGenerator` for Faker customers. `checkoutCustomerFromEnv()` takes `CHECKOUT_*` values from `.env` and fakes the rest, and `transferNote()` generates the random memo in the TTA Bank spec.
 - **Q: What's the gotcha?** A: Faker values change every run. Keep them out of test titles: Playwright loads a spec once to collect titles and again in each worker, and different titles fail with "Test not found in the worker process".
 
 ```mermaid
