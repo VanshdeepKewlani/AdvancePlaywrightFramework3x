@@ -24,3 +24,6 @@ node_modules/
 
 # Local tooling (Command Code agent state)
 /.commandcode/
+
+# DeFlaky CLI local run output
+/.deflaky/
